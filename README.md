@@ -42,6 +42,12 @@ guided applications with a confirmation step, appointments, test-mode payments, 
 ## Render
    Push to GitHub, create a Blueprint from render.yaml, then set CORS_ORIGINS (web URL) and VITE_API_URL (API URL).
 
+## Vercel
+   Deploy the FastAPI/PostgreSQL backend separately on Render or another PostgreSQL-capable host.
+   In Vercel, import this repository, set `VITE_API_URL` to the public backend URL, and set the backend
+   `CORS_ORIGINS` value to the Vercel domain. A root `vercel.json` and `frontend/vercel.json` are included.
+   Full steps: `docs/VERCEL_DEPLOYMENT.md`.
+
 ## Optional settings (backend/.env)
    GEMINI_API_KEY + EMBEDDING_PROVIDER=gemini + LLM_PROVIDER=gemini   Gemini answers and embeddings (re-run ingest_samples after switching)
    ASR_PROVIDER=gemini|whisper, TTS_PROVIDER=gtts                      server speech (otherwise the web app types and uses browser speech)
