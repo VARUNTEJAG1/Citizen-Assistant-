@@ -1,0 +1,35 @@
+# Render Blueprint. Create a new Blueprint from this repository.
+databases:
+  - name: citizen-db
+    plan: free
+services:
+  - type: web
+    name: citizen-api
+    runtime: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: .
+    envVars:
+      - { key: ENVIRONMENT, value: demo }
+      - { key: DATABASE_URL, fromDatabase: { name: citizen-db, property: connectionString } }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: WEBHOOK_SECRET, generateValue: true }
+      # Sign-in codes are only echoed, because no SMS or email provider is connected yet.
+      - { key: OTP_DEV_ECHO, value: "true" }
+      - { key: CORS_ORIGINS, sync: false }   # set to the web app URL after the first deploy
+      - { key: GEMINI_API_KEY, sync: false }
+      - { key: EMBEDDING_PROVIDER, value: hashing }
+      - { key: LLM_PROVIDER, value: extractive }
+      - { key: UPLOAD_DIR, value: /data/uploads }
+      - { key: CHROMA_DIR, value: /data/chroma }
+    disk: { name: app-data, mountPath: /data, sizeGB: 1 }
+    healthCheckPath: /api/health
+  - type: web
+    name: citizen-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - { key: VITE_API_URL, sync: false }   # the citizen-api URL, for example https://citizen-api.onrender.com
+    routes:
+      - { type: rewrite, source: /*, destination: /index.html }

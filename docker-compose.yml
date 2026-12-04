@@ -1,0 +1,30 @@
+# Starts PostgreSQL, the API and the web app:  docker compose up --build
+# Open http://localhost:8080  (sign-in codes appear on the sign-in screen because OTP_DEV_ECHO=true)
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: citizen, POSTGRES_PASSWORD: citizen, POSTGRES_DB: citizen_assistant }
+    volumes: [dbdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U citizen"], interval: 3s, retries: 20 }
+  backend:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      ENVIRONMENT: demo
+      DATABASE_URL: postgresql+psycopg://citizen:citizen@db:5432/citizen_assistant
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in your shell or a .env file next to this file}
+      OTP_DEV_ECHO: "true"
+      CORS_ORIGINS: http://localhost:8080
+      UPLOAD_DIR: /data/uploads
+      CHROMA_DIR: /data/chroma
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-hashing}
+      LLM_PROVIDER: ${LLM_PROVIDER:-extractive}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:-}
+    volumes: [appdata:/data]
+    ports: ["8000:8000"]
+  frontend:
+    build: { context: ., dockerfile: frontend/Dockerfile }
+    depends_on: [backend]
+    ports: ["8080:80"]
+volumes: { dbdata: {}, appdata: {} }
