@@ -1,5 +1,18 @@
 // Every call goes to the real FastAPI backend. Set VITE_API_URL when the API is on another origin.
-const BASE = import.meta.env.VITE_API_URL || "";
+const RAW_BASE = (import.meta.env.VITE_API_URL || "").trim();
+const BASE = RAW_BASE.replace(/\/+$/, "");
+
+function requireBackendConfiguration() {
+  const isProductionBrowser = import.meta.env.PROD && typeof window !== "undefined";
+  const isLocalHost = isProductionBrowser && ["localhost", "127.0.0.1"].includes(window.location.hostname);
+  if (isProductionBrowser && !isLocalHost && !BASE) {
+    throw new ApiError(
+      0,
+      "Deployment configuration error: set VITE_API_URL in Vercel to the public FastAPI backend URL, then redeploy.",
+    );
+  }
+}
+
 const TOKEN_KEY = "ca_token";
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY);
@@ -10,6 +23,7 @@ export class ApiError extends Error {
 }
 
 async function request(path, { method = "GET", body, form, raw } = {}) {
+  requireBackendConfiguration();
   const headers = {};
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -18,8 +32,12 @@ async function request(path, { method = "GET", body, form, raw } = {}) {
   else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
   let res;
   try { res = await fetch(`${BASE}${path}`, { method, headers, body: payload }); }
-  catch { throw new ApiError(0, "Cannot reach the server. Check your connection and try again."); }
+  catch { throw new ApiError(0, "Cannot reach the server. Check your backend URL and CORS settings."); }
   if (raw) return res;
+  const contentType = res.headers.get("content-type") || "";
+  if (contentType.includes("text/html") || (!contentType.includes("application/json") && res.status === 200)) {
+    throw new ApiError(0, "The API URL is not configured correctly: the deployed frontend received a web page instead of a JSON API response.");
+  }
   const text = await res.text();
   let data = null;
   try { data = text ? JSON.parse(text) : null; } catch { data = text; }

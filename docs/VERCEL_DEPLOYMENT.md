@@ -69,3 +69,24 @@ If you prefer setting Vercel's **Root Directory** to `frontend`:
 - Environment variable: `VITE_API_URL=https://your-backend-host.example.com`
 
 The `frontend/vercel.json` file provides SPA routing for this configuration.
+
+## OTP errors on Vercel
+
+The OTP action requires a separately reachable backend. The Vercel frontend does not contain the FastAPI/PostgreSQL server.
+
+1. In Vercel, open **Project Settings > Environment Variables**.
+2. Add `VITE_API_URL` for Production and Preview:
+
+```text
+VITE_API_URL=https://your-backend-host.example.com
+```
+
+Do not use the Vercel frontend URL and do not add a trailing slash.
+
+3. Redeploy the Vercel project after changing the variable.
+4. On the backend, set `CORS_ORIGINS` to the Vercel frontend URL and redeploy/restart it.
+5. Confirm `https://your-backend-host.example.com/api/health` returns `{"status":"ok"}`.
+
+The message `Unknown env config "cache-dir"` is an npm build warning and does not cause the OTP failure. It does not disable the application.
+
+For OTP delivery, set `OTP_DEV_ECHO=true` only on a demo backend if you want the generated code returned to the UI. Never use this setting for a real production service.
